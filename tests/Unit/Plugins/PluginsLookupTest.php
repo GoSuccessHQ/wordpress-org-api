@@ -49,6 +49,27 @@ final class PluginsLookupTest extends TestCase
         return \is_array($request) ? ($request['slugs'] ?? null) : null;
     }
 
+    public function testLookupSendsDotsButNotZero(): void
+    {
+        // Measured 2027-01-01: a dot fails only its own entry, `slugs=0` alone is answered with 400.
+        $http = new MockHttpClient(new Response(200, '{"a":{"version":"1"},"my-plugin-1.2":{"error":"Invalid plugin slug."}}'));
+
+        $result = self::plugins($http)->lookup(['a', 'my-plugin-1.2', '0']);
+
+        self::assertSame('a,my-plugin-1.2', self::slugsOf($http, 0));
+        self::assertSame(
+            [LookupStatus::Found, LookupStatus::NotFound, LookupStatus::Unknown],
+            array_map(static fn($plugin) => $plugin->status, array_values($result)),
+        );
+
+        $zero = new MockHttpClient();
+        self::assertSame(
+            [LookupStatus::Unknown],
+            array_map(static fn($plugin) => $plugin->status, array_values(self::plugins($zero)->lookup(['0']))),
+        );
+        self::assertSame(0, $zero->callCount());
+    }
+
     public function testOneRequestPerChunk(): void
     {
         $http = new MockHttpClient(new Response(200, '{"a":{"version":"1"}}'), new Response(200, '{"c":{"version":"1"}}'), new Response(200, '{"e":{"version":"1"}}'));

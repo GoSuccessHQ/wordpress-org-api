@@ -81,6 +81,21 @@ final class ThemesTest extends TestCase
         self::assertSame(array_map(static fn(bool $on): string => $on ? '1' : '0', FieldSelection::minimalTheme()->toRequest()), self::request($http)['fields']);
     }
 
+    public function testLookupDoesNotSendSlugsThatFailTheWholeRequest(): void
+    {
+        // Measured 2027-01-01: one of these slugs is enough for `404 {"error":"Invalid slugs provided"}`.
+        $http = new MockHttpClient(new Response(200, '{"astra":{"version":"1"},"twentyten":{"version":"2"}}'));
+
+        $result = self::themes($http)->lookup(['astra', 'my-theme-1.2', '0', 'twentyten']);
+
+        self::assertSame('astra,twentyten', self::request($http)['slugs']);
+        self::assertSame(['astra', 'my-theme-1.2', 0, 'twentyten'], array_keys($result));
+        self::assertSame(
+            [LookupStatus::Found, LookupStatus::Unknown, LookupStatus::Unknown, LookupStatus::Found],
+            array_map(static fn($theme) => $theme->status, array_values($result)),
+        );
+    }
+
     public function testLookupAnswerWithoutRequestedSlugThrows(): void
     {
         $http = new MockHttpClient(new Response(200, '{"error":"Invalid Input"}'));
