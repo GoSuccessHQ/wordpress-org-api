@@ -71,6 +71,9 @@ foreach ($wordpress->plugins->searchAll(new PluginQuery(browse: 'popular')) as $
 `featured`, `updated`, `new`), `page`, `perPage`, `fields`. Several tags are sent
 comma-joined and match any of them. `searchAll()` stops after the last page, when
 `pages` is missing or 0, and on an empty page, and never asks for a page beyond.
+The plugin directory serves at most 999 pages and answers later ones with page 999
+(measured 2027-01-01); `searchAll()` ends there, so raise `perPage` for a larger
+result (`perPage: 100` covers every plugin).
 
 Themes also offer `hotTags(?int $number)` (list of `ThemeTag`) and `featureList()`
 (group to tags).

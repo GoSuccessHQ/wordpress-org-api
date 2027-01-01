@@ -103,7 +103,9 @@ $checksums = $wordpress->plugins->checksums('akismet', '5.7.2');    // ?PluginCh
   (themes: `theme` instead of `user`). Several tags are sent comma-joined and
   match any of them (OR); the `tag[]` form is refused by the plugin directory.
   `searchAll()` requests the next page only when you iterate to it and stops after
-  the last page, when `pages` is missing or 0, and on an empty page.
+  the last page, when `pages` is missing or 0, and on an empty page. The plugin
+  directory serves at most 999 pages (measured 2027-01-01), so `searchAll()` ends
+  there; for a larger result, raise `perPage` (`perPage: 100` covers every plugin).
 - **Closed themes are unverified.** No closed theme was looked for; `ThemeLookup`
   applies the plugin rule (`closed: true` or `error: "closed"` is `Closed`).
 - **Checksums** return `null` for an unknown version (`404`). The hashes are
