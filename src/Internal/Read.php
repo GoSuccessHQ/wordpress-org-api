@@ -128,7 +128,8 @@ final class Read
      */
     public static function date(mixed $value, string ...$formats): ?DateTimeImmutable
     {
-        if (!\is_string($value) || $value === '') {
+        // createFromFormat() throws a ValueError for a NUL byte.
+        if (!\is_string($value) || $value === '' || str_contains($value, "\0")) {
             return null;
         }
 
