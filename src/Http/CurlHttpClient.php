@@ -12,7 +12,8 @@ use GoSuccess\WordpressOrg\Exception\TransportException;
  * Default {@see HttpClient} built on PHP's cURL extension.
  *
  * Has no Composer dependencies; only requires `ext-curl`. One instance reuses a
- * single cURL handle, so connections stay alive across requests. On PHP 8.5+ it
+ * single cURL handle, so connections stay alive across requests; anything but a GET
+ * opens a new connection, so libcurl never sends it twice. On PHP 8.5+ it
  * additionally shares DNS, connection and TLS session caches across requests of
  * the same worker process through a persistent share handle.
  */
@@ -68,6 +69,9 @@ final class CurlHttpClient implements HttpClient
             \CURLOPT_CUSTOMREQUEST => $request->method->value,
             // Responses are used as received; a redirect is the caller's decision.
             \CURLOPT_FOLLOWLOCATION => false,
+            // libcurl silently sends a request again when a reused connection closes
+            // without an answer, a POST included; a new connection rules that out.
+            \CURLOPT_FRESH_CONNECT => $request->method !== Method::Get,
             // Never file://, ftp:// or the like, whatever the URI says.
             \CURLOPT_PROTOCOLS_STR => 'http,https',
             \CURLOPT_ENCODING => '',

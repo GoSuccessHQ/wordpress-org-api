@@ -250,7 +250,9 @@ $wordpress = new WordpressOrg(new ClientOptions(maxRetries: 2), new MyTransport(
 The contract: throw `TransportException` only for network failures (never for HTTP
 error statuses, which are returned as a `Response`), return header names in lower
 case, and never follow redirects. Honor `$request->timeout` and
-`$request->connectTimeout` when they are set.
+`$request->connectTimeout` when they are set. Send a writing request at most once:
+libcurl repeats one by itself when a reused connection closes without an answer, so
+the built-in transport opens a new connection for everything but GET.
 
 ## Not covered
 

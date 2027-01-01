@@ -7,7 +7,8 @@ namespace GoSuccess\WordpressOrg\Tests\Support;
 use RuntimeException;
 
 /**
- * Starts PHP's built-in web server with tests/Support/server.php as router.
+ * Starts a local test server: by default PHP's built-in web server with
+ * tests/Support/server.php as router.
  */
 final class LocalServer
 {
@@ -17,13 +18,19 @@ final class LocalServer
     /** @var non-empty-string */
     public readonly string $baseUri;
 
-    public function __construct()
+    /**
+     * @param string|null $script a script in tests/Support that is itself the server and
+     *                            takes the port as its argument
+     */
+    public function __construct(?string $script = null)
     {
         $port = self::freePort();
         $this->baseUri = "http://127.0.0.1:{$port}";
 
         $process = proc_open(
-            [\PHP_BINARY, '-S', "127.0.0.1:{$port}", __DIR__ . '/server.php'],
+            $script === null
+                ? [\PHP_BINARY, '-S', "127.0.0.1:{$port}", __DIR__ . '/server.php']
+                : [\PHP_BINARY, __DIR__ . '/' . $script, (string) $port],
             [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
         );

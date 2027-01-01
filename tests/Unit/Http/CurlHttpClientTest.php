@@ -11,6 +11,7 @@ use GoSuccess\WordpressOrg\Http\Request;
 use GoSuccess\WordpressOrg\Http\Response;
 use GoSuccess\WordpressOrg\Tests\Support\LocalServer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\TestCase;
 
@@ -103,6 +104,38 @@ final class CurlHttpClientTest extends TestCase
         self::assertSame('', $echo['body']);
         self::assertIsArray($echo['headers']);
         self::assertArrayNotHasKey('content-type', $echo['headers']);
+    }
+
+    /**
+     * @return iterable<string, array{Method, bool, string}>
+     */
+    public static function droppedRequests(): iterable
+    {
+        foreach ([true, false] as $persistent) {
+            $suffix = $persistent ? ', persistent' : '';
+
+            // The connection is reused, so libcurl sends the dropped request again.
+            yield 'GET' . $suffix => [Method::Get, $persistent, '3'];
+
+            foreach ([Method::Post, Method::Put, Method::Patch, Method::Delete] as $method) {
+                yield $method->value . $suffix => [$method, $persistent, '2'];
+            }
+        }
+    }
+
+    #[DataProvider('droppedRequests')]
+    public function testOnlyGetCanBeResentOnAReusedConnection(Method $method, bool $persistent, string $received): void
+    {
+        $server = new LocalServer('dropping-server.php');
+
+        try {
+            $client = new CurlHttpClient(timeout: 5.0, persistentConnections: $persistent);
+
+            self::assertSame('1', $client->send(new Request(Method::Get, $server->baseUri . '/'))->body);
+            self::assertSame($received, $client->send(new Request($method, $server->baseUri . '/'))->body);
+        } finally {
+            $server->stop();
+        }
     }
 
     public function testConnectionFailureThrowsTransportException(): void
