@@ -124,6 +124,7 @@ final class ReadTest extends TestCase
         yield 'empty' => ['', [Read::DATE], null];
         yield 'datetime' => ['2026-11-03 19:00:00', [Read::DATETIME], '2026-11-03T19:00:00+00:00'];
         yield 'second format' => ['2026-11-03', [Read::DATETIME, Read::DATE], '2026-11-03T00:00:00+00:00'];
+        yield 'NUL byte' => ["2021-01-30\0", [Read::DATE], null];
         yield 'no match' => ['nope', [Read::DATE, Read::DATETIME], null];
     }
 
