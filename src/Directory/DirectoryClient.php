@@ -139,8 +139,9 @@ final class DirectoryClient
 
     /**
      * Every item from `$startPage` on, fetched page by page as the caller iterates. Stops
-     * after the last page, when `pages` is 0 or unreadable, and on an empty page; it never
-     * requests a page beyond the last.
+     * after the last page, when `pages` is 0 or unreadable, on an empty page, and when the
+     * answer is an earlier page than requested: the plugin directory answers every page
+     * beyond 999 with page 999. It never requests a page beyond the last.
      *
      * @param array<string, mixed> $request `request[...]` arguments; `page` is set here
      *
@@ -150,6 +151,11 @@ final class DirectoryClient
     {
         for ($page = $startPage; ; $page++) {
             $result = $this->query($action, [...$request, 'page' => $page]);
+
+            // 0 means that the answer does not name its page.
+            if ($result['page'] > 0 && $result['page'] < $page) {
+                return;
+            }
 
             yield from $result['items'];
 

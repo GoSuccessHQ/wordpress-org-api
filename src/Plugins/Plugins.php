@@ -98,6 +98,8 @@ final readonly class Plugins
     /**
      * Every match from `$query->page` on, requesting the next page only when the iterator
      * asks for it. Stops after the last page, when `pages` is 0 or missing, and on an empty page.
+     * wordpress.org serves at most 999 pages, so a larger result ends there; raise `perPage`
+     * to reach more of it.
      *
      * @return Generator<int, Plugin>
      */

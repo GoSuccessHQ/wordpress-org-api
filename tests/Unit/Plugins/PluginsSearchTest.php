@@ -176,6 +176,34 @@ final class PluginsSearchTest extends TestCase
         self::assertSame(1, $empty->callCount());
     }
 
+    public function testSearchAllStopsWhenTheDirectoryCapsThePage(): void
+    {
+        // Measured 2027-01-01: every page beyond 999 is answered with page 999.
+        $http = new MockHttpClient(self::page(998, 3391, 'a'), self::page(999, 3391, 'b'), self::page(999, 3391, 'b'));
+
+        $slugs = array_map(
+            static fn($plugin) => $plugin->slug,
+            iterator_to_array(self::plugins($http)->searchAll(new PluginQuery(page: 998)), false),
+        );
+
+        self::assertSame(['a', 'b'], $slugs);
+        self::assertSame(3, $http->callCount());
+
+        $beyond = new MockHttpClient(self::page(999, 3391, 'b'));
+        self::assertSame([], iterator_to_array(self::plugins($beyond)->searchAll(new PluginQuery(page: 1500)), false));
+        self::assertSame(1, $beyond->callCount());
+    }
+
+    public function testSearchAllContinuesWithoutAPageInTheAnswer(): void
+    {
+        $http = new MockHttpClient(
+            new Response(200, '{"info":{"pages":2},"plugins":[{"slug":"a"}]}'),
+            new Response(200, '{"info":{"pages":2},"plugins":[{"slug":"b"}]}'),
+        );
+
+        self::assertCount(2, iterator_to_array(self::plugins($http)->searchAll(new PluginQuery()), false));
+    }
+
     public function testSearchAllIsLazy(): void
     {
         $http = new MockHttpClient(self::page(1, 3, 'a'), self::page(2, 3, 'b'));
