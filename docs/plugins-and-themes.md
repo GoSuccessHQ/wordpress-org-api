@@ -21,8 +21,8 @@ $results['no-such-plugin-zzzq']->status; // LookupStatus::NotFound
   `NotFound`: any other `error` (for example "Plugin not found."). `Unknown`:
   missing or malformed entry, or a slug that cannot be sent (empty, characters
   outside `[A-Za-z0-9._-]`, and in a batch also `0` and theme slugs with a dot, for
-  which wordpress.org refuses the whole request). Such slugs cause no request; a list made only of them
-  sends none at all.
+  which wordpress.org refuses the whole request). Such slugs cause no request; a list
+  made only of them sends none at all.
 - Slugs are sent lower-cased (an upper-case slug is answered "Invalid plugin
   slug."); response keys are matched case-insensitively, extra keys are ignored.
 - All-digit slugs become int keys in PHP arrays.
