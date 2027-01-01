@@ -83,8 +83,9 @@ $checksums = $wordpress->plugins->checksums('akismet', '5.7.2');    // ?PluginCh
   `NotFound`, `Unknown`), the model when found, the closure when closed
   (`date`, raw `reason`, `reasonText`, `description`) and the raw `error` text.
   `Unknown` means there is no usable answer for the slug: the entry was missing or
-  malformed, or the slug cannot be sent (empty, or characters outside
-  `[A-Za-z0-9._-]`). Such slugs cause no request. An answer that contains none of
+  malformed, or the slug cannot be sent (empty, characters outside
+  `[A-Za-z0-9._-]`, and in a batch also `0` and theme slugs with a dot, for which
+  wordpress.org refuses the whole request). Such slugs cause no request. An answer that contains none of
   the slugs sent for a chunk (for example `{"error":"Invalid Input"}`) is a failed
   chunk and throws a `SerializationException`.
 - **Slugs** are sent lower-cased; an upper-case slug is answered

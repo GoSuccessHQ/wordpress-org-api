@@ -34,7 +34,7 @@ final class DirectoryClient
     public function __construct(
         private readonly Connection $connection,
         private readonly string $apiBaseUri,
-        string $kind,
+        private readonly string $kind,
         private readonly string $action,
         private readonly Closure $entryFactory,
         private readonly int $batchSize,
@@ -71,7 +71,7 @@ final class DirectoryClient
             foreach ($chunk['callers'] as $caller) {
                 $lower = strtolower($caller);
                 // The exact key wins; a key that differs only in case is the fallback.
-                $entry = Entry::isSendable($caller) ? ($entries[$lower] ?? $folded[$lower] ?? null) : null;
+                $entry = $this->isBatchable($caller) ? ($entries[$lower] ?? $folded[$lower] ?? null) : null;
                 $results[$caller] = ($this->entryFactory)($caller, $entry);
             }
 
@@ -198,6 +198,18 @@ final class DirectoryClient
     }
 
     /**
+     * Whether a slug can be part of a batch. wordpress.org refuses the whole request, and
+     * with it every other slug, for a theme slug with a dot or for the slug `0` (measured
+     * 2027-01-01; plugins: only if `0` is the only slug). Neither can exist.
+     */
+    private function isBatchable(string $slug): bool
+    {
+        return Entry::isSendable($slug)
+            && $slug !== '0'
+            && ($this->kind !== 'themes' || !str_contains($slug, '.'));
+    }
+
+    /**
      * Distributes the distinct caller slugs over chunks.
      *
      * @param list<string> $slugs
@@ -222,7 +234,7 @@ final class DirectoryClient
             $seen[$slug] = true;
             $lower = strtolower($slug);
 
-            if (!Entry::isSendable($slug)) {
+            if (!$this->isBatchable($slug)) {
                 $callers[$current][] = $slug;
 
                 continue;
